@@ -1,0 +1,44 @@
+version: "3.8"
+
+services:
+  grafana:
+    # Image Grafana figée pour reproductibilité (évite les surprises avec 'latest')
+    image: grafana/grafana:10.4.0
+
+    # Nom explicite du conteneur pour identification rapide (docker ps, logs)
+    container_name: grafana-is-monitoring
+
+    ports:
+      # 3000 (hôte) → 3000 (conteneur) : interface web Grafana sur http://localhost:3000
+      - "3000:3000"
+
+    environment:
+      # Compte administrateur initial Grafana
+      - GF_SECURITY_ADMIN_USER=admin
+      - GF_SECURITY_ADMIN_PASSWORD=admin123
+      # Installation automatique du plugin Infinity au premier démarrage
+      - GF_INSTALL_PLUGINS=yesoreyeram-infinity-datasource
+      # Active les tableaux de bord publics (feature toggle Grafana)
+      - GF_FEATURE_TOGGLES_ENABLE=publicDashboards
+      # URL racine utilisée par Grafana (liens, redirections, callbacks)
+      - GF_SERVER_ROOT_URL=http://localhost:3000
+
+    volumes:
+      # Volume nommé : persistance dashboards, datasources, préférences entre redémarrages
+      - grafana-storage:/var/lib/grafana
+      # Provisioning automatique (datasource Infinity + dashboard IS)
+      - ./grafana/provisioning/datasources:/etc/grafana/provisioning/datasources:ro
+      - ./grafana/provisioning/dashboards:/etc/grafana/provisioning/dashboards:ro
+      - ./grafana/dashboards:/etc/grafana/dashboards:ro
+
+    # Redémarre le conteneur sauf arrêt manuel explicite (docker compose down)
+    restart: unless-stopped
+
+    extra_hosts:
+      # Linux : mappe host.docker.internal vers la passerelle hôte (machine physique)
+      # Permet d'appeler le backend Spring Boot sur http://host.docker.internal:8080
+      - "host.docker.internal:host-gateway"
+
+volumes:
+  grafana-storage:
+    driver: local

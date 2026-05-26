@@ -1,0 +1,10 @@
+apiVersion: 1
+
+datasources:
+  - name: IS-Backend-Infinity
+    type: yesoreyeram-infinity-datasource
+    uid: is-backend-infinity
+    access: proxy
+    isDefault: true
+    editable: true
+    jsonData: {}
